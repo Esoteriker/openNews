@@ -1,12 +1,12 @@
 import Foundation
 
-enum APIError: LocalizedError {
-    case invalidURL
+enum NewsAPIError: LocalizedError {
+    case invalidBaseURL
     case badStatus(Int)
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL:
+        case .invalidBaseURL:
             return "Invalid API base URL"
         case .badStatus(let code):
             return "API request failed with status code \(code)"
@@ -14,55 +14,63 @@ enum APIError: LocalizedError {
     }
 }
 
-struct APIClient {
-    private let baseURL: String
+struct NewsAPIClient {
+    private let baseURL: URL
 
-    init(baseURL: String = ProcessInfo.processInfo.environment["API_BASE_URL"] ?? "http://127.0.0.1:8000") {
+    init(baseURLString: String = AppConfig.baseURL) throws {
+        guard let baseURL = URL(string: baseURLString) else {
+            throw NewsAPIError.invalidBaseURL
+        }
         self.baseURL = baseURL
     }
 
-    func fetchTodayNews() async throws -> [NewsItem] {
-        guard let url = URL(string: "\(baseURL)/api/v1/news/today") else {
-            throw APIError.invalidURL
-        }
-        let payload: NewsListResponse = try await get(url: url, as: NewsListResponse.self)
-        return payload.items
-    }
+    func fetchTodayFeed(limit: Int = AppConfig.todayFeedLimit) async throws -> [NewsItem] {
+        var components = URLComponents(
+            url: baseURL.appendingPathComponent("feed/today"),
+            resolvingAgainstBaseURL: false
+        )
+        components?.queryItems = [URLQueryItem(name: "limit", value: String(limit))]
 
-    func fetchNewsDetail(id: String) async throws -> NewsItem {
-        guard let url = URL(string: "\(baseURL)/api/v1/news/\(id)") else {
-            throw APIError.invalidURL
+        guard let url = components?.url else {
+            throw NewsAPIError.invalidBaseURL
         }
-        return try await get(url: url, as: NewsItem.self)
-    }
 
-    private func get<T: Decodable>(url: URL, as type: T.Type) async throws -> T {
         var request = URLRequest(url: url)
         request.timeoutInterval = 20
 
         let (data, response) = try await URLSession.shared.data(for: request)
 
         guard let http = response as? HTTPURLResponse else {
-            throw APIError.badStatus(-1)
+            throw NewsAPIError.badStatus(-1)
         }
-
         guard (200...299).contains(http.statusCode) else {
-            throw APIError.badStatus(http.statusCode)
+            throw NewsAPIError.badStatus(http.statusCode)
         }
 
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
             let raw = try container.decode(String.self)
-            guard let date = ISO8601DateFormatter().date(from: raw) else {
-                throw DecodingError.dataCorruptedError(
-                    in: container,
-                    debugDescription: "Invalid ISO8601 date string: \(raw)"
-                )
+
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = formatter.date(from: raw) {
+                return date
             }
-            return date
+
+            let fallback = ISO8601DateFormatter()
+            fallback.formatOptions = [.withInternetDateTime]
+            if let date = fallback.date(from: raw) {
+                return date
+            }
+
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Invalid ISO8601 date string: \(raw)"
+            )
         }
 
-        return try decoder.decode(type, from: data)
+        let payload = try decoder.decode(TodayFeedResponse.self, from: data)
+        return payload.items
     }
 }

@@ -3,16 +3,14 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
-class NewsItem(BaseModel):
-    id: str
+class FeedItem(BaseModel):
     title: str
-    link: str
-    summary: str = ""
-    source: str = ""
-    published_at: datetime = Field(description="ISO8601 datetime")
+    url: str
+    source: str
+    published_at: datetime = Field(description="ISO8601 timestamp in UTC")
+    summary: str | None = None
 
 
-class NewsListResponse(BaseModel):
-    date: str
+class FeedTodayResponse(BaseModel):
     count: int
-    items: list[NewsItem]
+    items: list[FeedItem]

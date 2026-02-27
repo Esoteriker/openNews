@@ -1,4 +1,13 @@
-.PHONY: backend-setup backend-run backend-test backend-format
+.PHONY: dev install-hooks secrets-check backend-setup backend-run backend-test backend-format
+
+dev:
+	./scripts/dev.sh
+
+install-hooks:
+	./scripts/install-hooks.sh
+
+secrets-check:
+	./scripts/check-secrets.sh all
 
 backend-setup:
 	cd backend && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt

@@ -1,0 +1,21 @@
+[project]
+name = "opennews-backend"
+version = "0.2.0"
+description = "FastAPI MVP for aggregating AI news from RSS feeds"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.116.1",
+  "uvicorn[standard]==0.35.0",
+  "feedparser==6.0.11",
+  "pydantic==2.11.7",
+  "httpx==0.28.1"
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.4.1"
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"

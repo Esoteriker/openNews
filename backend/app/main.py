@@ -1,17 +1,17 @@
 from fastapi import FastAPI
 
-from app.api.news import router as news_router
+from app.api.feed import router as feed_router
 
 app = FastAPI(
     title="OpenNews Backend",
-    version="0.1.0",
-    description="Fetches AI news from public RSS feeds and serves today's list.",
+    version="0.2.0",
+    description="Aggregates AI news from RSS/public feeds and serves today's feed.",
 )
 
 
 @app.get("/health", tags=["system"])
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+async def health() -> dict[str, bool]:
+    return {"ok": True}
 
 
-app.include_router(news_router)
+app.include_router(feed_router)
